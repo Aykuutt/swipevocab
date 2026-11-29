@@ -4,7 +4,7 @@ export const APP_NAME = "Kelimanya";
 // Herkesin puanını bir kez sıfırlamak için bu kimliği değiştir (kayıtlı hesaplar bir sonraki açılışta 0'dan başlar).
 export const POINTS_RESET_ID = "2026-11-22";
 
-export const APP_VERSION = "0.26.0";
+export const APP_VERSION = "0.26.1";
 
 // Özellik anahtarları: kapalı olanlar arayüzde hiç görünmez.
 export const FEATURES = {

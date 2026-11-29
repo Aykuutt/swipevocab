@@ -2,6 +2,10 @@
 // Yeni sürüm yayınlarken buraya kısa, kullanıcının anlayacağı maddeler ekle. config.js'teki APP_VERSION ile aynı sürüm.
 export const CHANGELOG = [
   {
+    version: "0.26.1",
+    items: ["Canlı konuşma zayıf internette daha dayanıklı: bağlantı kısa süre koparsa görüşme kendiliğinden yeniden bağlanır, ses kopukluğa karşı yedekli gönderilir."],
+  },
+  {
     version: "0.26.0",
     items: ["Yeni: Canlı konuşma! Oyun sekmesinden aç, seviyene yakın biriyle sesli konuş. İkinize de aynı sorular ve hedef kelimeler gelir; kullandığın kelimeler ve konuştuğun dakikalar puan kazandırır.", "Görüşmeler kaydedilmez, karşı taraf yalnızca adını ve seviyeni görür. Rahatsız olursan tek dokunuşla şikayet edip engelleyebilirsin."],
   },

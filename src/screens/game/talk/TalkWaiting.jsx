@@ -41,13 +41,20 @@ export default function TalkWaiting({ level, onMatched, onSuspended, onCancel })
         }
         timer = setTimeout(tick, POLL_MS);
       } catch (err) {
-        if (alive) setError(ERRORS[err?.message] || "Bağlantı sorunu oldu. Tekrar dene.");
+        if (alive) {
+          const code = String(err?.code || err?.message || "").slice(0, 80);
+          setError((ERRORS[err?.message] || "Bağlantı sorunu oldu. Tekrar dene.") + (code ? ` (Hata kodu: ${code})` : ""));
+        }
       }
     };
 
     upsertProfile(state.user.id, state.user.name, level)
       .then(() => alive && tick())
-      .catch(() => alive && setError("Profilin kaydedilemedi. İnternet bağlantını kontrol et."));
+      .catch((err) => {
+        if (!alive) return;
+        const code = String(err?.code || err?.message || "").slice(0, 80);
+        setError("Profilin kaydedilemedi. İnternet bağlantını kontrol et." + (code ? ` (Hata kodu: ${code})` : ""));
+      });
 
     const clock = setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => {

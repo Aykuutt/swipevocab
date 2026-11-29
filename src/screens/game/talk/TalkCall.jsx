@@ -13,7 +13,8 @@ const NO_SHOW_MS = 25_000; // partner bu sürede gelmezse yeni partner öner
 
 const ERRORS = {
   mic_denied: "Mikrofon izni verilmedi. Tarayıcının adres çubuğundaki kilit simgesinden mikrofona izin verip tekrar dene.",
-  connect_failed: "Görüşmeye bağlanılamadı. İnternet bağlantını kontrol edip tekrar dene.",
+  connect_failed: "Görüşmeye bağlanılamadı. İnternet bağlantını kontrol edip tekrar dene. Mobil veride sorun sürerse Wi-Fi ile dene.",
+  connection_lost: "Bağlantı koptu ve yeniden kurulamadı. İnternetin zayıf olabilir; Wi-Fi ile tekrar dene.",
 };
 
 export default function TalkCall({ match, level, onFinish, onFindAnother }) {
@@ -82,6 +83,7 @@ export default function TalkCall({ match, level, onFinish, onFindAnother }) {
         <div className="partner-scroll talk-waiting">
           <Mascot mood="sad" size={100} />
           <p>{ERRORS[room.error] || ERRORS.connect_failed}</p>
+          {room.errorDetail && <p className="talk-hint">Hata kodu: {room.errorDetail.slice(0, 120)}</p>}
           <Button onClick={() => finish()}>Tamam</Button>
         </div>
       </div>
@@ -91,6 +93,8 @@ export default function TalkCall({ match, level, onFinish, onFindAnother }) {
   const status =
     room.status === "connecting"
       ? "Bağlanılıyor…"
+      : room.status === "reconnecting"
+        ? "Bağlantı yeniden kuruluyor…"
       : room.partnerLeft
         ? "Partner ayrıldı"
         : !room.partnerHere

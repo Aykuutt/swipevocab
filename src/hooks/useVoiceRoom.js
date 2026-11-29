@@ -1,27 +1,57 @@
 // LiveKit odasına yalnızca sesle bağlanır ve odanın durumunu izler.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Room, RoomEvent, Track } from "livekit-client";
+import { DisconnectReason, Room, RoomEvent, Track } from "livekit-client";
+
+const CONNECT_TRIES = 3;
+
+/** İlk bağlantıyı birkaç kez dener (mobil veride ilk el sıkışma bazen zaman aşımına uğrar). */
+async function connectWithRetry(room, url, token, isCancelled) {
+  let lastErr;
+  for (let i = 0; i < CONNECT_TRIES; i++) {
+    if (isCancelled()) return;
+    try {
+      await room.connect(url, token, { maxRetries: 2, peerConnectionTimeout: 20_000 });
+      return;
+    } catch (err) {
+      lastErr = err;
+      await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+    }
+  }
+  throw lastErr;
+}
 
 /**
- * status: connecting | connected | ended | error
- * error: "mic_denied" | "connect_failed"
+ * status: connecting | connected | reconnecting | ended | error
+ * error: "mic_denied" | "connect_failed" | "connection_lost"
+ *
+ * Zayıf mobil bağlantılar için: ilk bağlantı birkaç kez denenir, kısa kopmalarda LiveKit kendisi yeniden bağlanır
+ * (bu sırada status "reconnecting" olur), ses kopuk paketlere karşı yedekli (RED) ve sessizlikte az veriyle (DTX) gönderilir.
  */
 export function useVoiceRoom({ url, token }) {
   const [status, setStatus] = useState("connecting");
   const [error, setError] = useState(null);
+  const [errorDetail, setErrorDetail] = useState("");
   const [partnerHere, setPartnerHere] = useState(false);
   const [partnerLeft, setPartnerLeft] = useState(false);
   const [speaking, setSpeaking] = useState({ me: false, partner: false });
   const [muted, setMuted] = useState(false);
   const [needsAudioStart, setNeedsAudioStart] = useState(false);
   const roomRef = useRef(null);
+  const leftOnPurpose = useRef(false);
 
   useEffect(() => {
     if (!url || !token) return;
-    const room = new Room({ adaptiveStream: true, dynacast: true });
+    const room = new Room({
+      adaptiveStream: true,
+      dynacast: true,
+      disconnectOnPageLeave: true,
+      audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      publishDefaults: { dtx: true, red: true },
+    });
     roomRef.current = room;
     const audioEls = new Set();
     let cancelled = false;
+    leftOnPurpose.current = false;
 
     const syncPartner = () => setPartnerHere(room.remoteParticipants.size > 0);
 
@@ -55,13 +85,29 @@ export function useVoiceRoom({ url, token }) {
         });
       })
       .on(RoomEvent.AudioPlaybackStatusChanged, () => setNeedsAudioStart(!room.canPlaybackAudio))
-      .on(RoomEvent.Disconnected, () => {
-        if (!cancelled) setStatus("ended");
+      .on(RoomEvent.Reconnecting, () => {
+        if (!cancelled) setStatus("reconnecting");
+      })
+      .on(RoomEvent.Reconnected, () => {
+        if (!cancelled) {
+          syncPartner();
+          setStatus("connected");
+        }
+      })
+      .on(RoomEvent.Disconnected, (reason) => {
+        if (cancelled || leftOnPurpose.current) return;
+        // Kullanıcı kendisi çıkmadıysa ve yeniden bağlanma da başaramadıysa bağlantı kopmuştur.
+        if (reason === DisconnectReason.CLIENT_INITIATED) setStatus("ended");
+        else {
+          setErrorDetail(`disconnect ${reason ?? ""}`);
+          setError("connection_lost");
+          setStatus("error");
+        }
       });
 
     (async () => {
       try {
-        await room.connect(url, token);
+        await connectWithRetry(room, url, token, () => cancelled);
         if (cancelled) return;
         syncPartner();
         try {
@@ -75,8 +121,9 @@ export function useVoiceRoom({ url, token }) {
         }
         setNeedsAudioStart(!room.canPlaybackAudio);
         setStatus("connected");
-      } catch {
+      } catch (err) {
         if (!cancelled) {
+          setErrorDetail(String(err?.reason ?? err?.name ?? "") + (err?.message ? `: ${err.message}` : ""));
           setError("connect_failed");
           setStatus("error");
         }
@@ -104,7 +151,10 @@ export function useVoiceRoom({ url, token }) {
     setNeedsAudioStart(false);
   }, []);
 
-  const leave = useCallback(() => roomRef.current?.disconnect(), []);
+  const leave = useCallback(() => {
+    leftOnPurpose.current = true;
+    roomRef.current?.disconnect();
+  }, []);
 
-  return { status, error, partnerHere, partnerLeft, speaking, muted, toggleMute, needsAudioStart, startAudio, leave };
+  return { status, error, errorDetail, partnerHere, partnerLeft, speaking, muted, toggleMute, needsAudioStart, startAudio, leave };
 }
