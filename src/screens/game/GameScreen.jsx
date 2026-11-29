@@ -146,7 +146,7 @@ export default function GameScreen() {
           );
         })}
         <li>
-          {/* Canlı konuşma hazır ama kapalı: FEATURES.liveTalk true yapılınca açılır. */}
+          {/* Canlı konuşma: FEATURES.liveTalk ile açılıp kapanır. */}
           <button
             type="button"
             className="game-card"
