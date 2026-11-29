@@ -1,28 +1,33 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import { buildWordPages } from "./scripts/wordPages.mjs";
 
-// Google AdSense: VITE_ADSENSE_CLIENT (ca-pub-...) yazılıysa site doğrulama etiketi ve reklam betiği sayfaya,
-// /ads.txt dosyası da derlemeye eklenir. Boşsa hiçbir reklam kodu yüklenmez.
-function adsense(client) {
+// Google AdSense: VITE_ADSENSE_CLIENT (ca-pub-...) yazılıysa site doğrulama etiketi ve /ads.txt eklenir.
+// Reklam betiği uygulamanın her ekranına KONMAZ (AdSense içeriksiz ekranlarda reklamı yasaklar): uygulamada
+// yalnızca AdSlot gerektiğinde yükler, ayrıca /kelimeler/ altındaki içerik sayfalarında bulunur.
+// Kelime sayfaları ve site haritası da burada üretilir (bkz. scripts/wordPages.mjs).
+function adsense(client, slot) {
   const valid = /^ca-pub-\d{10,20}$/.test(client || "");
   return {
     name: "kelimanya-adsense",
     transformIndexHtml() {
       if (!valid) return [];
-      return [
-        { tag: "meta", attrs: { name: "google-adsense-account", content: client }, injectTo: "head" },
-        {
-          tag: "script",
-          attrs: { async: true, src: `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`, crossorigin: "anonymous" },
-          injectTo: "head",
-        },
-      ];
+      return [{ tag: "meta", attrs: { name: "google-adsense-account", content: client }, injectTo: "head" }];
     },
     generateBundle() {
-      if (!valid) return;
-      const pub = client.replace(/^ca-/, "");
-      this.emitFile({ type: "asset", fileName: "ads.txt", source: `google.com, ${pub}, DIRECT, f08c47fec0942fa0\n` });
+      if (valid) {
+        const pub = client.replace(/^ca-/, "");
+        this.emitFile({ type: "asset", fileName: "ads.txt", source: `google.com, ${pub}, DIRECT, f08c47fec0942fa0\n` });
+      }
+      const { files, urls } = buildWordPages({ client: valid ? client : "", slot: valid ? slot || "" : "" });
+      for (const [fileName, source] of Object.entries(files)) this.emitFile({ type: "asset", fileName, source });
+      const all = ["/", "/hakkinda.html", "/iletisim.html", "/gizlilik.html", "/hesap-silme.html", ...urls];
+      const day = new Date().toISOString().slice(0, 10);
+      const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all
+        .map((u) => `  <url><loc>https://kelimanya.com.tr${u}</loc><lastmod>${day}</lastmod></url>`)
+        .join("\n")}\n</urlset>\n`;
+      this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap });
     },
   };
 }
@@ -30,7 +35,7 @@ function adsense(client) {
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
-    adsense(loadEnv(mode, process.cwd(), "VITE_").VITE_ADSENSE_CLIENT),
+    adsense(loadEnv(mode, process.cwd(), "VITE_").VITE_ADSENSE_CLIENT, loadEnv(mode, process.cwd(), "VITE_").VITE_ADSENSE_SLOT_LESSON_END),
     // PWA: telefona uygulama gibi kurulur, internetsizken de açılır.
     VitePWA({
       registerType: "autoUpdate", // yeni sürüm yayınlanınca kendiliğinden güncellenir
@@ -57,9 +62,9 @@ export default defineConfig(({ mode }) => ({
         // Uygulama kabuğu önbelleğe alınır; canlı konuşma parçası (yalnızca çevrimiçi) hariç.
         // Yazı tiplerinden yalnızca Türkçe için gereken Latin dosyaları; diğer alfabeler gerekirse inerken önbelleğe alınır.
         globPatterns: ["**/*.{js,css,html,svg,png}", "**/*-latin-*.woff2"],
-        globIgnores: ["**/Talk-*.js", "audio/**"],
+        globIgnores: ["**/Talk-*.js", "audio/**", "kelimeler/**"],
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api\//, /^\/(gizlilik|hesap-silme|hakkinda|iletisim)/, /^\/(ads|robots)\.txt$/, /^\/sitemap\.xml$/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/(gizlilik|hesap-silme|hakkinda|iletisim|kelimeler)/, /^\/(ads|robots)\.txt$/, /^\/sitemap\.xml$/],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.endsWith(".woff2"),

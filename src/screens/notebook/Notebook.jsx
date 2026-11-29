@@ -1,6 +1,7 @@
 // Kelime defteri: öğrendiğin ve öğrenmekte olduğun kelimeler. Arama, filtre, dinleme ve "tekrar sor".
 // Profil'den ve köyde Kütüphane'den açılır (Kütüphane'de Mira karşılar ve raflar görünür).
 import { useMemo, useState } from "react";
+import AdSlot from "../../components/AdSlot";
 import Icon from "../../components/Icon";
 import { Button } from "../../components/ui";
 import { displayWord } from "../../data/languages";
@@ -18,6 +19,9 @@ import {
 } from "../../lib/notebook";
 import { useApp, useLanguage } from "../../state/AppContext";
 import { VillagerPortrait } from "../village/villagerArt";
+
+/** Defterde reklam ancak listede en az bu kadar kelime görünüyorsa gösterilir. */
+const AD_MIN_WORDS = 8;
 
 function Dots({ n }) {
   return (
@@ -175,11 +179,15 @@ export default function Notebook({ library = false }) {
       ) : shown.length === 0 ? (
         <p className="nb-empty">Bu aramaya uyan kelime yok.</p>
       ) : (
-        <ul className="nb-list">
-          {shown.map((e) => (
-            <Entry key={e.id} entry={e} open={openId === e.id} onToggle={() => setOpenId(openId === e.id ? null : e.id)} />
-          ))}
-        </ul>
+        <>
+          <ul className="nb-list">
+            {shown.map((e) => (
+              <Entry key={e.id} entry={e} open={openId === e.id} onToggle={() => setOpenId(openId === e.id ? null : e.id)} />
+            ))}
+          </ul>
+          {/* Reklam yalnızca içerikli bir listenin altında: AdSense içeriksiz ekranlarda reklamı yasaklar. */}
+          {shown.length >= AD_MIN_WORDS && <AdSlot slot="lessonEnd" />}
+        </>
       )}
     </div>
   );
