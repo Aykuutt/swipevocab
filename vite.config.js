@@ -63,6 +63,7 @@ export default defineConfig(({ mode }) => ({
         // Yazı tiplerinden yalnızca Türkçe için gereken Latin dosyaları; diğer alfabeler gerekirse inerken önbelleğe alınır.
         globPatterns: ["**/*.{js,css,html,svg,png}", "**/*-latin-*.woff2"],
         globIgnores: ["**/Talk-*.js", "audio/**", "kelimeler/**"],
+        importScripts: ["push-sw.js"], // günlük hatırlatma bildirimleri (public/push-sw.js)
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//, /^\/(gizlilik|hesap-silme|hakkinda|iletisim|kelimeler)/, /^\/(ads|robots)\.txt$/, /^\/sitemap\.xml$/],
         runtimeCaching: [
