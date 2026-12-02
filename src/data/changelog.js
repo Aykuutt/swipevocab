@@ -2,6 +2,10 @@
 // Yeni sürüm yayınlarken buraya kısa, kullanıcının anlayacağı maddeler ekle. config.js'teki APP_VERSION ile aynı sürüm.
 export const CHANGELOG = [
   {
+    version: "0.27.0",
+    items: ["Yeni: Günlük hatırlatma! Profil, Ses sayfasından aç; o gün çalışmadıysan akşam 20.00'de \"Serin bozulmak üzere! 🔥\" diye haber veririz. iPhone'da önce uygulamayı ana ekrana eklemen gerekir."],
+  },
+  {
     version: "0.26.1",
     items: ["Canlı konuşma zayıf internette daha dayanıklı: bağlantı kısa süre koparsa görüşme kendiliğinden yeniden bağlanır, ses kopukluğa karşı yedekli gönderilir."],
   },
