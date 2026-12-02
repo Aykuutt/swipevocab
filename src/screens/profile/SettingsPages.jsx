@@ -17,7 +17,9 @@ import {
   isDevMode,
 } from "../../config";
 import { useInstallPrompt } from "../../hooks/useInstallPrompt";
+import { useDailyReminder } from "../../hooks/useDailyReminder";
 import { useVoiceInfo } from "../../hooks/useVoiceInfo";
+import { pushSupport } from "../../lib/push";
 import { speak } from "../../lib/speech";
 import { useApp, useLanguage } from "../../state/AppContext";
 import { useState } from "react";
@@ -69,6 +71,28 @@ function InstallApp() {
         )}
       </Row>
     </Group>
+  );
+}
+
+const REMINDER_HINT = {
+  unavailable: null,
+  unsupported: "Bu tarayıcı bildirimleri desteklemiyor.",
+  "ios-install": "iPhone'da bildirim için önce uygulamayı ana ekrana ekle (Paylaş, Ana Ekrana Ekle), sonra oradan aç.",
+  denied: "Bildirimlere izin verilmemiş. Tarayıcı ya da telefon ayarlarından Kelimanya için bildirimlere izin ver.",
+};
+
+/** Akşam 20.00 civarı, o gün hedefini bitirmediysen bildirim gelir. */
+function DailyReminder() {
+  const { state } = useApp();
+  const { support, on, busy, error, toggle } = useDailyReminder();
+  const guest = !state.user || state.user.guest;
+  const desc = guest
+    ? "Hatırlatma için hesabınla giriş yap."
+    : error || REMINDER_HINT[support] || "Akşam 20.00'de, o gün çalışmadıysan serini kaybetmemen için hatırlatır.";
+  return (
+    <Row icon="calendar" tone="violet" title="Günlük hatırlatma" desc={desc}>
+      {!guest && support === "ok" && <Switch label="Günlük hatırlatma" checked={on} onChange={busy ? () => {} : toggle} />}
+    </Row>
   );
 }
 
@@ -336,20 +360,13 @@ export function LearningPage() {
 export function SoundPage() {
   const { state, actions } = useApp();
   const { settings } = state;
+  const reminders = FEATURES.reminders && pushSupport() !== "unavailable";
   return (
     <>
       <VoiceSettings />
 
-        <Group title={FEATURES.reminders ? "Bildirim ve ses efektleri" : "Ses efektleri"}>
-          {FEATURES.reminders && (
-            <Row icon="calendar" tone="violet" title="Günlük hatırlatma" desc="Serini kaybetmemen için hatırlatır.">
-              <Switch
-                label="Günlük hatırlatma"
-                checked={settings.notifications}
-                onChange={(v) => actions.setSetting("notifications", v)}
-              />
-            </Row>
-          )}
+        <Group title={reminders ? "Bildirim ve ses efektleri" : "Ses efektleri"}>
+          {reminders && <DailyReminder />}
           <Row icon="speaker" tone="sky" title="Ses efektleri" desc="Doğru ve yanlış cevap sesleri.">
             <Switch label="Ses efektleri" checked={settings.sound} onChange={(v) => actions.setSetting("sound", v)} />
           </Row>

@@ -12,7 +12,7 @@ export const FEATURES = {
   leagueRivals: false,
   googleSignIn: false,
   passwordReset: true,
-  reminders: false,
+  reminders: true, // günlük hatırlatma bildirimi (supabase/push.sql + api/push-reminders.js, VAPID anahtarı yoksa gizli)
   aiPartner: true,
   friends: true, // arkadaş ekleme ve köy ziyareti (supabase/friends.sql)
   liveTalk: true, // canlı sesli konuşma (LiveKit + supabase/talk.sql)

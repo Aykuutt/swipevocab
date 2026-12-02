@@ -16,6 +16,7 @@ import { applyTheme } from "../lib/theme";
 import { isoWeekKey, localDayIndex, msUntilMidnight } from "../lib/time";
 import { acceptInvite } from "../lib/friends";
 import { pendingInvite } from "../lib/invite";
+import { syncReminder } from "../lib/push";
 import { buildUnits } from "../lib/units";
 import { loadWords } from "../lib/words";
 import { initialState, reducer } from "./reducer";
@@ -98,6 +99,14 @@ export function AppProvider({ children }) {
   // Hesaplı ya da misafir: uygulama kullanımda.
   const inApp = account.status === "signedIn" || account.status === "guest";
   const active = wordsStatus === "ready" && inApp && !!state.user;
+
+  /* ---------- Günlük hatırlatma ---------- */
+  // Bildirim açıksa sunucuya serini ve en son hangi gün çalıştığını bildir; akşam ona göre hatırlatılır.
+  const reminderUser = active && !state.user.guest ? state.user.id : null;
+  useEffect(() => {
+    if (!reminderUser) return;
+    syncReminder(reminderUser, stateRef.current).catch(() => {});
+  }, [reminderUser, state.day, state.lastCompletedDay, state.streak]);
 
   /* ---------- Köylü siparişleri ---------- */
   // Gün değişince ya da yeni köylü (bina) gelince günün siparişleri oluşturulur.
