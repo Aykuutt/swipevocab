@@ -1,10 +1,10 @@
 // Canlı sesli görüşme: soru kartları, kelime bingosu, sessize alma, şikayet ve bitirme.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../../../components/Icon";
 import Mascot from "../../../components/Mascot";
 import { Button } from "../../../components/ui";
 import { useVoiceRoom } from "../../../hooks/useVoiceRoom";
-import { blockUser, cardsForCall, endCall, reportUser } from "../../../lib/talk";
+import { blockUser, cardsForCall, endCall, fetchRoomToken, reportUser } from "../../../lib/talk";
 import { formatMinutes } from "../../../lib/time";
 import { useApp } from "../../../state/AppContext";
 import ReportPanel from "./ReportPanel";
@@ -19,7 +19,8 @@ const ERRORS = {
 
 export default function TalkCall({ match, level, onFinish, onFindAnother }) {
   const { state, words } = useApp();
-  const room = useVoiceRoom({ url: match.url, token: match.token });
+  const refresh = useCallback(() => fetchRoomToken(match.callId), [match.callId]);
+  const room = useVoiceRoom({ url: match.url, token: match.token, refresh });
   const { prompts, targetWords } = useMemo(
     () => cardsForCall(match.callId, words, level, match.partnerLevel),
     [match.callId, words, level, match.partnerLevel]

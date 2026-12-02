@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DisconnectReason, Room, RoomEvent, Track } from "livekit-client";
 
 const CONNECT_TRIES = 3;
+/** Bağlantı tamamen kopunca yeni anahtarla odaya en fazla bu kadar kez yeniden girilir. */
+const MAX_REJOINS = 4;
 
 /** İlk bağlantıyı birkaç kez dener (mobil veride ilk el sıkışma bazen zaman aşımına uğrar). */
 async function connectWithRetry(room, url, token, isCancelled) {
@@ -26,8 +28,14 @@ async function connectWithRetry(room, url, token, isCancelled) {
  *
  * Zayıf mobil bağlantılar için: ilk bağlantı birkaç kez denenir, kısa kopmalarda LiveKit kendisi yeniden bağlanır
  * (bu sırada status "reconnecting" olur), ses kopuk paketlere karşı yedekli (RED) ve sessizlikte az veriyle (DTX) gönderilir.
+ * LiveKit kendi yeniden bağlanmasında eski anahtarı kullanır; mobil veride IP değişince sunucu bunu reddedebilir
+ * (kopma sebebi 12, USER_REJECTED). O durumda `refresh` ile yeni anahtar alınıp odaya baştan girilir.
  */
-export function useVoiceRoom({ url, token }) {
+export function useVoiceRoom({ url, token, refresh }) {
+  const [creds, setCreds] = useState({ url, token }); // bir görüşme boyunca ilk anahtar sabit
+  const rejoins = useRef(0);
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
   const [status, setStatus] = useState("connecting");
   const [error, setError] = useState(null);
   const [errorDetail, setErrorDetail] = useState("");
@@ -38,8 +46,10 @@ export function useVoiceRoom({ url, token }) {
   const [needsAudioStart, setNeedsAudioStart] = useState(false);
   const roomRef = useRef(null);
   const leftOnPurpose = useRef(false);
+  const mutedRef = useRef(false);
 
   useEffect(() => {
+    const { url, token } = creds;
     if (!url || !token) return;
     const room = new Room({
       adaptiveStream: true,
@@ -97,12 +107,27 @@ export function useVoiceRoom({ url, token }) {
       .on(RoomEvent.Disconnected, (reason) => {
         if (cancelled || leftOnPurpose.current) return;
         // Kullanıcı kendisi çıkmadıysa ve yeniden bağlanma da başaramadıysa bağlantı kopmuştur.
-        if (reason === DisconnectReason.CLIENT_INITIATED) setStatus("ended");
-        else {
+        if (reason === DisconnectReason.CLIENT_INITIATED) {
+          setStatus("ended");
+          return;
+        }
+        const lost = () => {
           setErrorDetail(`disconnect ${reason ?? ""}`);
           setError("connection_lost");
           setStatus("error");
-        }
+        };
+        // Aynı hesap başka yerden girdiyse ya da oda kapandıysa tekrar denemek anlamsız.
+        const final = [DisconnectReason.DUPLICATE_IDENTITY, DisconnectReason.ROOM_DELETED, DisconnectReason.PARTICIPANT_REMOVED].includes(reason);
+        if (final || !refreshRef.current || rejoins.current >= MAX_REJOINS) return lost();
+        rejoins.current += 1;
+        setStatus("reconnecting");
+        refreshRef.current()
+          .then((next) => {
+            if (!cancelled) setCreds({ url: next.url, token: next.token });
+          })
+          .catch(() => {
+            if (!cancelled) lost();
+          });
       });
 
     (async () => {
@@ -111,7 +136,7 @@ export function useVoiceRoom({ url, token }) {
         if (cancelled) return;
         syncPartner();
         try {
-          await room.localParticipant.setMicrophoneEnabled(true);
+          await room.localParticipant.setMicrophoneEnabled(!mutedRef.current);
         } catch {
           if (!cancelled) {
             setError("mic_denied");
@@ -136,13 +161,14 @@ export function useVoiceRoom({ url, token }) {
       audioEls.forEach((el) => el.remove());
       roomRef.current = null;
     };
-  }, [url, token]);
+  }, [creds]);
 
   const toggleMute = useCallback(async () => {
     const room = roomRef.current;
     if (!room) return;
     const next = !muted;
     await room.localParticipant.setMicrophoneEnabled(!next);
+    mutedRef.current = next;
     setMuted(next);
   }, [muted]);
 
