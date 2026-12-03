@@ -84,7 +84,7 @@ export default function TalkCall({ match, level, onFinish, onFindAnother }) {
         <div className="partner-scroll talk-waiting">
           <Mascot mood="sad" size={100} />
           <p>{ERRORS[room.error] || ERRORS.connect_failed}</p>
-          {room.errorDetail && <p className="talk-hint">Hata kodu: {room.errorDetail.slice(0, 120)}</p>}
+          {room.errorDetail && <p className="talk-hint">Hata kodu: {room.errorDetail.slice(0, 260)}</p>}
           <Button onClick={() => finish()}>Tamam</Button>
         </div>
       </div>

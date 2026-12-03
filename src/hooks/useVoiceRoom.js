@@ -1,10 +1,33 @@
 // LiveKit odasına yalnızca sesle bağlanır ve odanın durumunu izler.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DisconnectReason, Room, RoomEvent, Track } from "livekit-client";
+import { ConnectionErrorReason, DisconnectReason, LogLevel, Room, RoomEvent, Track, setLogExtension } from "livekit-client";
 
 const CONNECT_TRIES = 3;
 /** Bağlantı tamamen kopunca yeni anahtarla odaya en fazla bu kadar kez yeniden girilir. */
 const MAX_REJOINS = 4;
+
+// LiveKit'in kendi uyarı ve hatalarından son birkaçı: hata ekranında "Hata kodu" olarak gösterilir, böylece
+// kullanıcının telefonunda ne olduğunu görebiliriz.
+const recentLogs = [];
+let logHooked = false;
+function hookLogs() {
+  if (logHooked) return;
+  logHooked = true;
+  setLogExtension((level, msg, ctx) => {
+    if (level < LogLevel.warn) return;
+    const err = ctx?.error;
+    const extra = err ? ` [${err.status ?? ""} ${err.message ?? err}]` : "";
+    recentLogs.push(`${msg}${extra}`.slice(0, 160));
+    if (recentLogs.length > 4) recentLogs.shift();
+  });
+}
+const lastLog = () => (recentLogs.length ? ` | ${recentLogs[recentLogs.length - 1]}` : "");
+
+/** ConnectionError'ı okunur kısa koda çevirir: "NotAllowed 403: ...". */
+function describeError(err) {
+  const reason = typeof err?.reason === "number" ? ConnectionErrorReason[err.reason] : err?.name || "";
+  return `${reason}${err?.status ? ` ${err.status}` : ""}${err?.message ? `: ${err.message}` : ""}`;
+}
 
 /** İlk bağlantıyı birkaç kez dener (mobil veride ilk el sıkışma bazen zaman aşımına uğrar). */
 async function connectWithRetry(room, url, token, isCancelled) {
@@ -47,6 +70,7 @@ export function useVoiceRoom({ url, token, refresh }) {
   const roomRef = useRef(null);
   const leftOnPurpose = useRef(false);
   const mutedRef = useRef(false);
+  hookLogs();
 
   useEffect(() => {
     const { url, token } = creds;
@@ -61,6 +85,7 @@ export function useVoiceRoom({ url, token, refresh }) {
     roomRef.current = room;
     const audioEls = new Set();
     let cancelled = false;
+    let joined = false; // ilk bağlantı kurulana kadarki kopmaları connectWithRetry ele alır
     leftOnPurpose.current = false;
 
     const syncPartner = () => setPartnerHere(room.remoteParticipants.size > 0);
@@ -105,14 +130,14 @@ export function useVoiceRoom({ url, token, refresh }) {
         }
       })
       .on(RoomEvent.Disconnected, (reason) => {
-        if (cancelled || leftOnPurpose.current) return;
+        if (cancelled || leftOnPurpose.current || !joined) return;
         // Kullanıcı kendisi çıkmadıysa ve yeniden bağlanma da başaramadıysa bağlantı kopmuştur.
         if (reason === DisconnectReason.CLIENT_INITIATED) {
           setStatus("ended");
           return;
         }
         const lost = () => {
-          setErrorDetail(`disconnect ${reason ?? ""}`);
+          setErrorDetail(`disconnect ${reason ?? ""}${lastLog()}`);
           setError("connection_lost");
           setStatus("error");
         };
@@ -134,6 +159,7 @@ export function useVoiceRoom({ url, token, refresh }) {
       try {
         await connectWithRetry(room, url, token, () => cancelled);
         if (cancelled) return;
+        joined = true;
         syncPartner();
         try {
           await room.localParticipant.setMicrophoneEnabled(!mutedRef.current);
@@ -148,7 +174,7 @@ export function useVoiceRoom({ url, token, refresh }) {
         setStatus("connected");
       } catch (err) {
         if (!cancelled) {
-          setErrorDetail(String(err?.reason ?? err?.name ?? "") + (err?.message ? `: ${err.message}` : ""));
+          setErrorDetail(`${describeError(err)}${lastLog()}`);
           setError("connect_failed");
           setStatus("error");
         }

@@ -2,6 +2,10 @@
 // Yeni sürüm yayınlarken buraya kısa, kullanıcının anlayacağı maddeler ekle. config.js'teki APP_VERSION ile aynı sürüm.
 export const CHANGELOG = [
   {
+    version: "0.27.2",
+    items: ["Canlı konuşmada bağlantı kurulamazsa hata ekranı artık sorunun ayrıntısını gösteriyor."],
+  },
+  {
     version: "0.27.1",
     items: ["Canlı konuşma mobil veride kopunca artık kendiliğinden yeniden bağlanıyor; görüşme kapanmıyor."],
   },
