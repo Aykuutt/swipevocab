@@ -63,6 +63,10 @@ export default defineConfig(({ mode }) => ({
         // Yazı tiplerinden yalnızca Türkçe için gereken Latin dosyaları; diğer alfabeler gerekirse inerken önbelleğe alınır.
         globPatterns: ["**/*.{js,css,html,svg,png}", "**/*-latin-*.woff2"],
         globIgnores: ["**/Talk-*.js", "audio/**", "kelimeler/**"],
+        // Yeni sürüm iner inmez devreye girsin. injectRegister kapalı olduğu için eklenti bunu kendisi açmıyor;
+        // açık olmazsa yeni sürüm, uygulama tamamen kapatılana kadar "bekliyor" durumunda kalıyor.
+        skipWaiting: true,
+        clientsClaim: true,
         importScripts: ["push-sw.js"], // günlük hatırlatma bildirimleri (public/push-sw.js)
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//, /^\/(gizlilik|hesap-silme|hakkinda|iletisim|kelimeler)/, /^\/(ads|robots)\.txt$/, /^\/sitemap\.xml$/],
