@@ -15,7 +15,7 @@ export const FEATURES = {
   reminders: true, // günlük hatırlatma bildirimi (supabase/push.sql + api/push-reminders.js, VAPID anahtarı yoksa gizli)
   aiPartner: true,
   friends: true, // arkadaş ekleme ve köy ziyareti (supabase/friends.sql)
-  liveTalk: true, // canlı sesli konuşma (LiveKit + supabase/talk.sql)
+  liveTalk: false, // canlı sesli konuşma (LiveKit + supabase/talk.sql); bağlantı sorunu çözülene kadar "Yakında"
 };
 
 // Google AdSense: .env'de VITE_ADSENSE_CLIENT ve birim kimliği yoksa reklam gösterilmez (bkz. vite.config.js).
