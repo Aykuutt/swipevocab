@@ -45,7 +45,9 @@ export default defineConfig(({ mode }) => ({
         name: "Kelimanya",
         short_name: "Kelimanya",
         description: "Kelimeleri kaydır, öğren: İngilizce, Almanca, İspanyolca ve Fransızca kelime pratiği.",
+        id: "/",
         lang: "tr",
+        categories: ["education", "games"],
         start_url: "/",
         scope: "/",
         display: "standalone",
@@ -69,7 +71,7 @@ export default defineConfig(({ mode }) => ({
         clientsClaim: true,
         importScripts: ["push-sw.js"], // günlük hatırlatma bildirimleri (public/push-sw.js)
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api\//, /^\/(gizlilik|hesap-silme|hakkinda|iletisim|kelimeler)/, /^\/(ads|robots)\.txt$/, /^\/sitemap\.xml$/],
+        navigateFallbackDenylist: [/^\/\.well-known\//, /^\/api\//, /^\/(gizlilik|hesap-silme|hakkinda|iletisim|kelimeler)/, /^\/(ads|robots)\.txt$/, /^\/sitemap\.xml$/],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.endsWith(".woff2"),
