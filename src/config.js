@@ -27,6 +27,19 @@ export const ADS = {
   },
 };
 
+// Google Play sürümü (TWA) ilk açılışta android-app:// referrer ile gelir. Sayfa yenilenince referrer kaybolduğu
+// için oturum boyunca sessionStorage'da tutulur. Play sürümünde şimdilik reklam yok (ileride AdMob).
+const TWA_KEY = "swipevocab:twa";
+export const isAndroidApp = () => {
+  if (typeof window === "undefined") return false;
+  try {
+    if (document.referrer.startsWith("android-app://")) sessionStorage.setItem(TWA_KEY, "1");
+    return sessionStorage.getItem(TWA_KEY) === "1";
+  } catch {
+    return document.referrer.startsWith("android-app://");
+  }
+};
+
 // Adresin sonunda ?dev ya da #dev varsa test araçları açılır.
 export const isDevMode = () =>
   typeof window !== "undefined" &&

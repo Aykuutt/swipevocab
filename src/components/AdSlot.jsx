@@ -3,7 +3,7 @@
 // içerikli ekranlarda (ör. dolu kelime defteri) kullanılır ve reklam betiği de ancak bu alan çizildiğinde yüklenir.
 // Kişiselleştirme onayı AdSense'in kendi onay penceresiyle sorulur (AdSense > Gizlilik ve mesajlaşma).
 import { useEffect, useRef } from "react";
-import { ADS, FEATURES } from "../config";
+import { ADS, FEATURES, isAndroidApp } from "../config";
 import { useApp } from "../state/AppContext";
 
 const SCRIPT_ID = "adsbygoogle-js";
@@ -23,7 +23,7 @@ export default function AdSlot({ slot, className = "" }) {
   const { state } = useApp();
   const pushed = useRef(false);
   const id = ADS.slots[slot];
-  const hidden = !ADS.client || !id || (FEATURES.pro && state.isPro);
+  const hidden = !ADS.client || !id || (FEATURES.pro && state.isPro) || isAndroidApp();
 
   useEffect(() => {
     if (hidden || pushed.current) return;
