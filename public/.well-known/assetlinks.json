@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "tr.com.kelimanya.app",
+        "sha256_cert_fingerprints": ["BD:F4:22:EB:18:CC:1E:48:FE:CE:F5:DF:1C:AB:3E:79:38:46:61:E0:71:A0:37:59:A0:8C:49:89:9E:AD:B6:60"]
+      }
+    }]
