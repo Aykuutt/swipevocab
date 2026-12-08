@@ -5,7 +5,7 @@ import { STORAGE_PREFIX } from "../config";
 import { toAppUser } from "../lib/auth";
 import { fetchRemoteProgress, loadLegacyProgress, localCache, pendingOnboarding } from "../lib/progress";
 import { storage } from "../lib/storage";
-import { isSupabaseConfigured, supabase } from "../lib/supabase";
+import { isSupabaseConfigured, supabase, clearRecoveryFlag, isRecoveryPending } from "../lib/supabase";
 import { localDayIndex } from "../lib/time";
 
 const GUEST_FLAG = `${STORAGE_PREFIX}:guest`;
@@ -66,7 +66,7 @@ async function loadAccount(authUser, now) {
  */
 export function useAccount({ dispatch, getNow }) {
   const [status, setStatus] = useState(isSupabaseConfigured ? "loading" : "unconfigured");
-  const [recovery, setRecovery] = useState(false);
+  const [recovery, setRecovery] = useState(isRecoveryPending);
   const loadedFor = useRef(null);
   const lastSession = useRef(null);
 
@@ -108,7 +108,7 @@ export function useAccount({ dispatch, getNow }) {
   useEffect(() => {
     if (!supabase) return;
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY") setRecovery(true);
+      if (event === "PASSWORD_RECOVERY" || isRecoveryPending()) setRecovery(true);
       // Supabase, bu geri çağrının içinde başka auth çağrısı beklenmemesini önerir.
       setTimeout(() => handleSession(session), 0);
     });
@@ -135,7 +135,10 @@ export function useAccount({ dispatch, getNow }) {
   }, [dispatch]);
 
   const retry = useCallback(() => handleSession(lastSession.current), [handleSession]);
-  const finishRecovery = useCallback(() => setRecovery(false), []);
+  const finishRecovery = useCallback(() => {
+    clearRecoveryFlag();
+    setRecovery(false);
+  }, []);
 
   return useMemo(
     () => ({ status, recovery, retry, finishRecovery, startGuest, leaveGuest }),
