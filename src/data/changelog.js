@@ -2,6 +2,10 @@
 // Yeni sürüm yayınlarken buraya kısa, kullanıcının anlayacağı maddeler ekle. config.js'teki APP_VERSION ile aynı sürüm.
 export const CHANGELOG = [
   {
+    version: "0.27.3",
+    items: ["Dört dildeki kelime çevirilerini baştan sona gözden geçirdik; 40'a yakın çeviriyi ve bazı örnek cümleleri düzelttik.", "Şifre sıfırlama bağlantısı artık doğrudan yeni şifre ekranını açıyor."],
+  },
+  {
     version: "0.27.2",
     items: ["Canlı konuşmada bağlantı kurulamazsa hata ekranı artık sorunun ayrıntısını gösteriyor."],
   },
